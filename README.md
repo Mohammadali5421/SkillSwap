@@ -63,7 +63,7 @@ The app is a client-rendered single page; Vercel's default SPA fallback serves `
 
 ## Demo data and known limitations
 
-- The landing page intentionally shows `Roll No: [YOUR ROLL NUMBER]`; replace the placeholder with your own number.
+- The landing page shows `Roll No: 2601040049`.
 - All five members and their sample activity are fictional. Use **Reset demo** to restore the original state.
 - Data is stored per browser profile in localStorage. There is no account system, backend synchronization, or recovery across browsers/devices; clearing site storage removes saved activity.
 - Saved activity is preserved across fixture updates. Use **Reset demo** to load the latest seeded examples, including the immediately demonstrable overlapping booking.
