@@ -1,5 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  ArrowDownToLine,
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  ChevronDown,
+  Clock3,
+  GraduationCap,
+  Moon,
+  Plus,
+  RotateCcw,
+  Search,
+  ShoppingBag,
+  Star,
+  Sun,
+  WalletCards,
+  X,
+} from "lucide-react";
+import {
   CATEGORIES,
   getBalance,
   getOpenSlots,
@@ -10,10 +28,10 @@ import { loadState, resetDemo, transactAction, STORAGE_KEY } from "./storage.js"
 import { downloadLedgerCsv } from "./csv.js";
 
 const NAV_ITEMS = [
-  { id: "marketplace", label: "Marketplace", icon: "↗" },
-  { id: "wallet", label: "Wallet", icon: "◈" },
-  { id: "sessions", label: "My Sessions", icon: "▣" },
-  { id: "mentor", label: "Mentor Desk", icon: "✳" },
+  { id: "marketplace", label: "Marketplace", icon: ShoppingBag },
+  { id: "wallet", label: "Wallet", icon: WalletCards },
+  { id: "sessions", label: "My sessions", icon: CalendarDays },
+  { id: "mentor", label: "Mentor desk", icon: GraduationCap },
 ];
 
 function makeId(prefix) {
@@ -58,18 +76,19 @@ function Avatar({ member, small = false }) {
 
 function BalancePill({ balance }) {
   return (
-    <span className="credit-pill">
-      <span aria-hidden="true">◈</span> {balance} credits
+    <span className="credit-pill" aria-label={`${balance} credits available`}>
+      <WalletCards size={17} aria-hidden="true" /> <strong>{balance}</strong> credits
     </span>
   );
 }
 
-function EmptyState({ icon = "✳", title, children }) {
+function EmptyState({ icon: Icon = BookOpen, title, children, action }) {
   return (
     <div className="empty-state">
-      <span className="empty-icon" aria-hidden="true">{icon}</span>
+      <span className="empty-icon" aria-hidden="true"><Icon size={22} /></span>
       <h3>{title}</h3>
       {children && <p>{children}</p>}
+      {action}
     </div>
   );
 }
@@ -84,6 +103,7 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [startupError, setStartupError] = useState("");
   const [confirmReset, setConfirmReset] = useState(false);
+  const [marketplaceGeneration, setMarketplaceGeneration] = useState(0);
 
   useEffect(() => {
     try {
@@ -142,6 +162,7 @@ function App() {
       setStartupError("");
       setMemberId("m-amelia");
       setActiveView("marketplace");
+      setMarketplaceGeneration((generation) => generation + 1);
       setConfirmReset(false);
       setNotice({ type: "success", text: "Demo data reset. You're back in the marketplace." });
     } catch (error) {
@@ -174,16 +195,14 @@ function App() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <a className="brand-lockup" href="#marketplace" onClick={() => setActiveView("marketplace")}>
-          <span className="brand-mark">S</span>
-          <span>skill<span className="brand-light">swap</span></span>
-        </a>
-        <div className="sidebar-label">YOUR CAMPUS</div>
         <nav className="main-nav" aria-label="Main navigation">
+          <div className="sidebar-label">Menu</div>
           {NAV_ITEMS.map((item) => (
             <button
               className={`nav-item${activeView === item.id ? " active" : ""}`}
               key={item.id}
+              title={item.label}
+              aria-label={item.label}
               type="button"
               onClick={() => {
                 setActiveView(item.id);
@@ -191,70 +210,84 @@ function App() {
               }}
               aria-current={activeView === item.id ? "page" : undefined}
             >
-              <span className="nav-icon" aria-hidden="true">{item.icon}</span>
+              <span className="nav-icon" aria-hidden="true"><item.icon size={19} strokeWidth={2} /></span>
               <span>{item.label}</span>
             </button>
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="member-mini">
-            <Avatar member={member} small />
-            <div className="member-mini-copy">
-              <strong>{member.name}</strong>
-              <span>Student member</span>
-            </div>
-          </div>
-          <div className="sidebar-note">
-            <span className="note-star" aria-hidden="true">✦</span>
-            <p>Every skill has value. Share yours.</p>
-          </div>
+          <button
+            className="reset-button"
+            type="button"
+            title="Reset demo"
+            aria-label="Reset demo"
+            onClick={() => {
+              setConfirmReset(true);
+              setNotice(null);
+            }}
+          >
+            <RotateCcw size={17} aria-hidden="true" />
+            <span>Reset demo</span>
+          </button>
         </div>
       </aside>
 
       <div className="main-column">
         <header className="topbar">
-          <div className="mobile-brand">
+          <a className="topbar-brand" href="#marketplace-title" onClick={() => setActiveView("marketplace")}>
             <span className="brand-mark">S</span>
-            <span>skill<span className="brand-light">swap</span></span>
+            <span>SkillSwap</span>
+          </a>
+          <div className="roll-call">
+            <span>Roll No:</span>
+            <strong>[YOUR ROLL NUMBER]</strong>
           </div>
           <div className="topbar-spacer" />
-          <label className="member-switcher">
-            <span className="switcher-label">Viewing as</span>
-            <Avatar member={member} small />
-            <select
-              aria-label="Switch member"
-              value={member.id}
-              onChange={(event) => {
-                setMemberId(event.target.value);
+          <div className="topbar-controls">
+            <label className="member-switcher">
+              <span className="switcher-label">Member</span>
+              <Avatar member={member} />
+              <select
+                aria-label="Switch member"
+                value={member.id}
+                onChange={(event) => {
+                  setMemberId(event.target.value);
+                  setNotice(null);
+                }}
+              >
+                {state.members.map((item) => (
+                  <option key={item.id} value={item.id}>{item.name}</option>
+                ))}
+              </select>
+              <ChevronDown className="select-chevron" size={15} aria-hidden="true" />
+            </label>
+            <div className="topbar-balance" aria-live="polite" aria-atomic="true">
+              <BalancePill balance={balance} />
+            </div>
+            <button
+              className="theme-toggle"
+              type="button"
+              aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
+              aria-pressed={theme === "dark"}
+              onClick={() => setTheme((current) => current === "light" ? "dark" : "light")}
+            >
+              {theme === "light"
+                ? <Moon size={18} aria-hidden="true" />
+                : <Sun size={18} aria-hidden="true" />}
+            </button>
+            <button
+              className="mobile-reset"
+              type="button"
+              aria-label="Reset demo"
+              title="Reset demo"
+              onClick={() => {
+                setConfirmReset(true);
                 setNotice(null);
               }}
             >
-              {state.members.map((item) => (
-                <option key={item.id} value={item.id}>{item.name}</option>
-              ))}
-            </select>
-            <span className="select-chevron" aria-hidden="true">⌄</span>
-          </label>
-          <div className="topbar-balance"><BalancePill balance={balance} /></div>
-          <button
-            className="theme-toggle"
-            type="button"
-            aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
-            aria-pressed={theme === "dark"}
-            onClick={() => setTheme((current) => current === "light" ? "dark" : "light")}
-          >
-            <span aria-hidden="true">{theme === "light" ? "☾" : "☀"}</span>
-          </button>
-          <button
-            className="reset-button"
-            type="button"
-            onClick={() => {
-              setConfirmReset((visible) => !visible);
-              setNotice(null);
-            }}
-          >
-            Reset demo
-          </button>
+              <RotateCcw size={18} aria-hidden="true" />
+            </button>
+          </div>
         </header>
 
         <nav className="mobile-nav" aria-label="Mobile main navigation">
@@ -269,13 +302,13 @@ function App() {
               }}
               aria-current={activeView === item.id ? "page" : undefined}
             >
-              <span aria-hidden="true">{item.icon}</span>
+              <span aria-hidden="true"><item.icon size={19} strokeWidth={2} /></span>
               {item.label}
             </button>
           ))}
         </nav>
 
-        <main className="page-content">
+        <main className="page-content" aria-busy={busy}>
           {confirmReset && (
             <div className="reset-confirm" role="alert">
               <div>
@@ -300,14 +333,21 @@ function App() {
               <button type="button" aria-label="Dismiss message" onClick={() => setNotice(null)}>×</button>
             </div>
           )}
+          {busy && (
+            <div className="notice notice-loading" role="status" aria-live="polite">
+              <span className="spinner spinner-small" aria-hidden="true" />
+              <p>Saving your update…</p>
+            </div>
+          )}
 
           {activeView === "marketplace" && (
             <Marketplace
+              key={marketplaceGeneration}
               state={state}
               member={member}
-              balance={balance}
               now={now}
               busy={busy}
+              onNavigate={setActiveView}
               onBook={(offer, slot) =>
                 perform(
                   {
@@ -323,13 +363,16 @@ function App() {
               }
             />
           )}
-          {activeView === "wallet" && <Wallet state={state} member={member} balance={balance} />}
+          {activeView === "wallet" && (
+            <Wallet state={state} member={member} balance={balance} onNavigate={setActiveView} />
+          )}
           {activeView === "sessions" && (
             <Sessions
               state={state}
               member={member}
               now={now}
               busy={busy}
+              onNavigate={setActiveView}
               onCancel={(session) =>
                 perform(
                   { type: "CANCEL_SESSION", memberId: member.id, bookingId: session.id, ledgerId: makeId("L") },
@@ -378,7 +421,7 @@ function App() {
   );
 }
 
-function Marketplace({ state, member, balance, now, busy, onBook }) {
+function Marketplace({ state, member, now, busy, onBook, onNavigate }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All categories");
   const [level, setLevel] = useState("All levels");
@@ -419,51 +462,21 @@ function Marketplace({ state, member, balance, now, busy, onBook }) {
 
   return (
     <>
-      <section className="welcome-panel">
-        <div className="welcome-copy">
-          <p className="eyebrow">A little give. A lot learned.</p>
-          <h1>Trade skills,<br /><span>not money.</span></h1>
-          <p className="welcome-description">
-            Teach what you know. Learn what you don't. Every session runs on time credits.
-          </p>
-          <div className="roll-call">
-            <span className="roll-icon" aria-hidden="true">✳</span>
-            <span>Roll No: <strong>[YOUR ROLL NUMBER]</strong></span>
-          </div>
-          <div className="welcome-credit">
-            <span className="welcome-credit-icon" aria-hidden="true">◈</span>
-            <span>Your learning wallet</span>
-            <strong>{balance} credits</strong>
-          </div>
-        </div>
-        <div className="welcome-art" aria-hidden="true">
-          <span className="art-sun" />
-          <span className="art-orbit orbit-one" />
-          <span className="art-orbit orbit-two" />
-          <span className="art-note note-one">✳</span>
-          <span className="art-note note-two">✦</span>
-          <span className="art-note note-three">↗</span>
-          <div className="art-card art-card-back"><span>SHARE</span><strong>what you<br />know.</strong></div>
-          <div className="art-card art-card-front"><span>LEARN</span><strong>something<br />new.</strong><i>✷</i></div>
-        </div>
-        <div className="welcome-bottom">
-          <span><i className="status-dot" /> {openCount} upcoming sessions</span>
-          <span>One credit = one unit of shared time.</span>
-          <span className="welcome-arrows" aria-hidden="true">↘</span>
-        </div>
-      </section>
-
-      <section className="market-section" aria-labelledby="market-title">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">The exchange</p>
-            <h2 id="market-title">Find your next skill.</h2>
-          </div>
-          <span className="listing-count">{offers.length} {offers.length === 1 ? "offer" : "offers"}</span>
-        </div>
+      <ViewHeading
+        id="marketplace-title"
+        eyebrow="Learn together"
+        title="Marketplace"
+        description={`${openCount} upcoming session slots across ${state.offers.length} student offers.`}
+        action={
+          <button className="button button-secondary" type="button" onClick={() => onNavigate("sessions")}>
+            My sessions <ArrowRight size={17} aria-hidden="true" />
+          </button>
+        }
+      />
+      <section className="market-section" aria-label="Skill offers">
         <div className="filter-bar">
           <label className="search-field">
-            <span aria-hidden="true">⌕</span>
+            <Search size={18} aria-hidden="true" />
             <span className="sr-only">Search by skill or mentor</span>
             <input
               type="search"
@@ -478,6 +491,7 @@ function Marketplace({ state, member, balance, now, busy, onBook }) {
               <option>All categories</option>
               {CATEGORIES.map((item) => <option key={item}>{item}</option>)}
             </select>
+            <ChevronDown size={15} aria-hidden="true" />
           </label>
           <label className="filter-select">
             <span className="sr-only">Filter by level</span>
@@ -485,6 +499,7 @@ function Marketplace({ state, member, balance, now, busy, onBook }) {
               <option>All levels</option>
               {LEVELS.map((item) => <option key={item}>{item}</option>)}
             </select>
+            <ChevronDown size={15} aria-hidden="true" />
           </label>
           <label className="filter-select sort-select">
             <span className="sr-only">Sort offers</span>
@@ -494,73 +509,133 @@ function Marketplace({ state, member, balance, now, busy, onBook }) {
               <option value="cost-high">Cost: high to low</option>
               <option value="rating">Rating: high to low</option>
             </select>
+            <ChevronDown size={15} aria-hidden="true" />
           </label>
         </div>
 
         {offers.length === 0 ? (
-          <EmptyState title="No skills found" icon="⌕">
-            Try changing your search or filters to discover other sessions.
+          <EmptyState
+            title="No offers match those filters"
+            icon={Search}
+            action={
+              <button
+                className="button button-secondary"
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setCategory("All categories");
+                  setLevel("All levels");
+                  setSort("featured");
+                }}
+              >
+                Clear filters
+              </button>
+            }
+          >
+            Adjust your search or filters to find another skill to learn.
           </EmptyState>
         ) : (
           <div className="offer-grid">
-            {offers.map((offer, index) => {
-              const mentor = state.members.find((item) => item.id === offer.mentorId);
-              const openSlots = getOpenSlots(state, offer, now);
-              const rating = getOfferRating(state, offer.id);
-              return (
-                <article className="offer-card" key={offer.id}>
-                  <div className={`offer-art offer-art-${index % 4}`} aria-hidden="true">
-                    <span className="offer-art-symbol">{["✳", "◈", "⌘", "✦"][index % 4]}</span>
-                    <span className="offer-category-art">{offer.category}</span>
-                  </div>
-                  <div className="offer-card-body">
-                    <div className="offer-tags">
-                      <span className="category-tag">{offer.category}</span>
-                      <span className="level-tag">{offer.level}</span>
-                    </div>
-                    <h3>{offer.title}</h3>
-                    <div className="mentor-line">
-                      <Avatar member={mentor} small />
-                      <span>with <strong>{mentor.name}</strong></span>
-                    </div>
-                    <div className="offer-meta">
-                      <span><span aria-hidden="true">◷</span> {offer.duration} min</span>
-                      <span><span className="rating-star" aria-hidden="true">★</span> {rating === null ? "New" : rating.toFixed(1)}</span>
-                      <span className="offer-cost"><strong>{offer.cost}</strong> credits</span>
-                    </div>
-                    <div className="slot-section">
-                      <div className="slot-heading">
-                        <span>Next available</span>
-                        <span>{openSlots.length} open</span>
-                      </div>
-                      {openSlots.length === 0 ? (
-                        <div className="fully-booked">Fully Booked</div>
-                      ) : (
-                        <div className="slot-list">
-                          {openSlots.map((slot) => (
-                            <button
-                              className="slot-button"
-                              key={slot.id}
-                              type="button"
-                              disabled={busy}
-                              onClick={() => onBook(offer, slot)}
-                              title={`Book ${formatDate(slot.start)}`}
-                            >
-                              <span>{formatDate(slot.start)}</span><span aria-hidden="true">+</span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+            {offers.map((offer, index) => (
+              <OfferCard
+                key={offer.id}
+                offer={offer}
+                index={index}
+                state={state}
+                now={now}
+                busy={busy}
+                onBook={onBook}
+              />
+            ))}
           </div>
         )}
       </section>
       <DiscoveryPanels state={state} member={member} now={now} busy={busy} onBook={onBook} />
     </>
+  );
+}
+
+function OfferCard({ offer, index, state, now, busy, onBook }) {
+  const mentor = state.members.find((item) => item.id === offer.mentorId);
+  const openSlots = getOpenSlots(state, offer, now);
+  const slots = [...offer.slots].sort((a, b) => a.start - b.start);
+  const [selectedSlotId, setSelectedSlotId] = useState(
+    () => openSlots[0]?.id ?? slots[0]?.id ?? "",
+  );
+  const rating = getOfferRating(state, offer.id);
+
+  return (
+    <article className="offer-card">
+      <div className={`offer-art offer-art-${index % 4}`} aria-hidden="true">
+        <span className="offer-art-symbol">{["✳", "◈", "⌘", "✦"][index % 4]}</span>
+        <span className="offer-category-art">{offer.category}</span>
+      </div>
+      <div className="offer-card-body">
+        <div className="offer-tags">
+          <span className="category-tag">{offer.category}</span>
+          <span className="level-tag">{offer.level}</span>
+        </div>
+        <h2>{offer.title}</h2>
+        <div className="mentor-line">
+          <Avatar member={mentor} small />
+          <span>with <strong>{mentor.name}</strong></span>
+        </div>
+        <div className="offer-meta">
+          <span><Clock3 size={15} aria-hidden="true" /> {offer.duration} min</span>
+          <span><Star size={15} aria-hidden="true" /> {rating === null ? "New" : rating.toFixed(1)}</span>
+          <span className="offer-cost"><strong>{offer.cost}</strong> credits</span>
+        </div>
+        <div className="slot-section">
+          <div className="slot-heading">
+            <span>Available slots</span>
+            <span className="open-count">{openSlots.length} open</span>
+          </div>
+          {openSlots.length === 0 ? (
+            <button className="fully-booked" type="button" disabled>
+              Fully Booked
+            </button>
+          ) : (
+            <div className="slot-picker">
+              <label className="slot-select-label" htmlFor={`slot-${offer.id}`}>Choose a time</label>
+              <div className="filter-select slot-select">
+                <select
+                  id={`slot-${offer.id}`}
+                  value={selectedSlotId}
+                  onChange={(event) => setSelectedSlotId(event.target.value)}
+                >
+                  {slots.map((slot) => {
+                    const taken = state.sessions.some(
+                      (session) =>
+                        session.offerId === offer.id &&
+                        session.slotId === slot.id &&
+                        session.status !== "Cancelled",
+                    );
+                    const status = taken ? "Taken" : slot.start <= now ? "Past" : "Open";
+                    return (
+                      <option key={slot.id} value={slot.id}>
+                        {formatDate(slot.start)} · {status}
+                      </option>
+                    );
+                  })}
+                </select>
+                <ChevronDown size={15} aria-hidden="true" />
+              </div>
+              <button
+                className="button button-primary book-button"
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  const slot = offer.slots.find((item) => item.id === selectedSlotId);
+                  if (slot) onBook(offer, slot);
+                }}
+              >
+                Book <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -649,127 +724,255 @@ function DiscoveryPanels({ state, member, now, busy, onBook }) {
   );
 }
 
-function Wallet({ state, member, balance }) {
+function Wallet({ state, member, balance, onNavigate }) {
   const entries = state.ledger
     .filter((entry) => entry.memberId === member.id)
     .sort((a, b) => b.createdAt - a.createdAt);
   const labels = { booking: "Session booking", refund: "Cancellation refund", earning: "Teaching earned" };
   return (
     <section className="workspace-view" aria-labelledby="wallet-title">
-      <ViewHeading eyebrow="Your time, in balance" title="Credit wallet" description="Every credit tracks time shared between students. No money changes hands." />
+      <ViewHeading
+        id="wallet-title"
+        eyebrow="Your time, in balance"
+        title="Wallet"
+        description="A clear record of every credit earned, spent and refunded."
+        action={
+          <button
+            className="button button-secondary"
+            type="button"
+            disabled={entries.length === 0}
+            onClick={() => downloadLedgerCsv(entries, member.name)}
+          >
+            <ArrowDownToLine size={17} aria-hidden="true" /> Export ledger
+          </button>
+        }
+      />
       <div className="wallet-summary">
-        <div className="wallet-orb" aria-hidden="true">◈</div>
-        <div><span className="summary-label">Available balance</span><strong>{balance}<small> credits</small></strong></div>
-        <div className="summary-caption">Starting credits <b>10</b></div>
+        <div className="wallet-orb" aria-hidden="true"><WalletCards size={26} /></div>
+        <div>
+          <span className="summary-label">Available balance</span>
+          <strong>{balance}<small> credits</small></strong>
+          <span className="summary-caption">Includes your 10 starting credits</span>
+        </div>
       </div>
       <div className="subsection-heading">
-        <div><h2>Credit ledger</h2><p>A full record of your bookings, refunds, and teaching.</p></div>
-        <div className="wallet-actions">
-          <span className="listing-count">{entries.length} entries</span>
-          <button className="export-button" type="button" disabled={entries.length === 0} onClick={() => downloadLedgerCsv(entries, member.name)}>
-            ↓ Export CSV
-          </button>
-        </div>
+        <div><h2>Credit ledger</h2><p>{entries.length} {entries.length === 1 ? "entry" : "entries"} · newest first</p></div>
       </div>
       {entries.length === 0 ? (
-        <EmptyState title="Your ledger is ready" icon="◈">Book a session or teach a skill to get started.</EmptyState>
+        <EmptyState
+          title="Your ledger is ready"
+          icon={WalletCards}
+          action={<button className="button button-primary" type="button" onClick={() => onNavigate("marketplace")}>Explore marketplace</button>}
+        >
+          Book a session or teach a skill to make your first ledger entry.
+        </EmptyState>
       ) : (
-        <div className="table-wrap">
-          <table>
-            <thead><tr><th>Date</th><th>Type</th><th>Skill</th><th>Booking ID</th><th className="amount-cell">Amount</th></tr></thead>
-            <tbody>
-              {entries.map((entry) => (
-                <tr key={entry.id}>
-                  <td>{formatDate(entry.createdAt, { weekday: undefined, year: "numeric" })}</td>
-                  <td><span className={`ledger-type ledger-${entry.type}`}>{labels[entry.type]}</span></td>
-                  <td className="skill-cell">{entry.skill}</td>
-                  <td><code>{entry.bookingId}</code></td>
-                  <td className={`amount-cell ${entry.amount >= 0 ? "amount-positive" : "amount-negative"}`}>{formatAmount(entry.amount)} <span>cr</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="ledger-list">
+          {entries.map((entry) => (
+            <article className="ledger-row" key={entry.id}>
+              <time dateTime={new Date(entry.createdAt).toISOString()}>
+                {formatDate(entry.createdAt, { weekday: undefined, year: "numeric" })}
+              </time>
+              <span className={`ledger-type ledger-${entry.type}`}>{labels[entry.type]}</span>
+              <strong className={`ledger-amount${entry.amount >= 0 ? " amount-positive" : " amount-negative"}`}>
+                {formatAmount(entry.amount)} <small>cr</small>
+              </strong>
+              <span className="ledger-skill">{entry.skill}</span>
+              <code>{entry.bookingId}</code>
+            </article>
+          ))}
         </div>
       )}
-      <p className="wallet-rule"><span aria-hidden="true">ⓘ</span> Your balance is calculated from your 10 starting credits and all ledger entries.</p>
+      <p className="wallet-rule"><WalletCards size={16} aria-hidden="true" /> Your balance equals 10 starting credits plus all ledger entries.</p>
     </section>
   );
 }
 
-function Sessions({ state, member, now, busy, onCancel, onRate }) {
+function Sessions({ state, member, now, busy, onCancel, onRate, onNavigate }) {
   const [view, setView] = useState("list");
+  const [statusFilter, setStatusFilter] = useState("All");
   const sessions = state.sessions
     .filter((session) => session.learnerId === member.id)
-    .sort((a, b) => b.start - a.start);
+    .sort((a, b) => a.start - b.start);
+  const filteredSessions = statusFilter === "All"
+    ? sessions
+    : sessions.filter((session) => session.status === statusFilter);
+  const nextBookedId = sessions
+    .filter((session) => session.status === "Booked" && session.start >= now)
+    .sort((a, b) => a.start - b.start)[0]?.id;
+  const groupedSessions = filteredSessions.reduce((groups, session) => {
+    const label = getSessionDayLabel(session.start, now);
+    const group = groups.find((item) => item.label === label);
+    if (group) group.sessions.push(session);
+    else groups.push({ label, sessions: [session] });
+    return groups;
+  }, []);
+
   return (
     <section className="workspace-view" aria-labelledby="sessions-title">
-      <ViewHeading eyebrow="Your learning calendar" title="My sessions" description="Keep track of what you're learning and the time you've committed." />
-      <div className="session-view-toggle" role="group" aria-label="Session display">
-        <button type="button" aria-pressed={view === "list"} className={view === "list" ? "selected" : ""} onClick={() => setView("list")}>List</button>
-        <button type="button" aria-pressed={view === "calendar"} className={view === "calendar" ? "selected" : ""} onClick={() => setView("calendar")}>Calendar</button>
+      <ViewHeading
+        id="sessions-title"
+        eyebrow="Your learning calendar"
+        title="My sessions"
+        description="See what’s coming up, manage bookings and rate completed sessions."
+        action={
+          <button className="button button-secondary" type="button" onClick={() => onNavigate("marketplace")}>
+            Find a skill <ArrowRight size={17} aria-hidden="true" />
+          </button>
+        }
+      />
+      <div className="session-toolbar">
+        <div className="session-tabs" role="tablist" aria-label="Filter sessions">
+          {["All", "Booked", "Completed", "Cancelled"].map((status) => (
+            <button
+              key={status}
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === status}
+              className={statusFilter === status ? "active" : ""}
+              onClick={() => {
+                setStatusFilter(status);
+                setView("list");
+              }}
+            >
+              {status}
+              <span>{status === "All" ? sessions.length : sessions.filter((item) => item.status === status).length}</span>
+            </button>
+          ))}
+        </div>
+        <button
+          className="calendar-toggle"
+          type="button"
+          aria-pressed={view === "calendar"}
+          onClick={() => setView((current) => current === "list" ? "calendar" : "list")}
+        >
+          <CalendarDays size={17} aria-hidden="true" /> {view === "calendar" ? "List view" : "Calendar"}
+        </button>
       </div>
-      {sessions.length === 0 ? (
-        view === "calendar" ? <CalendarView sessions={sessions} state={state} now={now} /> :
-          <EmptyState title="No sessions yet" icon="▣">Explore the marketplace and book your first skill swap.</EmptyState>
+      {filteredSessions.length === 0 ? (
+        <EmptyState
+          title={sessions.length === 0 ? "No sessions yet" : `No ${statusFilter.toLowerCase()} sessions`}
+          icon={CalendarDays}
+          action={<button className="button button-primary" type="button" onClick={() => onNavigate("marketplace")}>Explore marketplace</button>}
+        >
+          {sessions.length === 0
+            ? "Find a skill to learn and your bookings will appear here."
+            : "Choose another tab or browse the marketplace for your next session."}
+        </EmptyState>
       ) : view === "calendar" ? (
-        <CalendarView sessions={sessions} state={state} now={now} />
+        <CalendarView sessions={filteredSessions} state={state} now={now} />
       ) : (
-        <div className="session-list">
-          {sessions.map((session) => {
-            const offer = state.offers.find((item) => item.id === session.offerId);
-            const mentor = state.members.find((item) => item.id === session.mentorId);
-            return (
-              <article className="session-card" key={session.id}>
-                <div className="session-date-block">
-                  <span>{new Intl.DateTimeFormat(undefined, { month: "short" }).format(new Date(session.start))}</span>
-                  <strong>{new Intl.DateTimeFormat(undefined, { day: "2-digit" }).format(new Date(session.start))}</strong>
-                  <span>{new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(session.start))}</span>
-                </div>
-                <div className="session-main">
-                  <div className="session-title-row">
-                    <div><p className="eyebrow">{offer?.category ?? "Session"}</p><h2>{offer?.title ?? "Skill session"}</h2></div>
-                    <span className={`status-badge status-${session.status.toLowerCase()}`}>{session.status}</span>
-                  </div>
-                  <div className="session-details">
-                    <span>Mentor <strong>{mentor?.name ?? "Student"}</strong></span>
-                    <span>{session.duration} min</span>
-                    <span>{session.cost} credits</span>
-                    <span>Booking <code>{session.id}</code></span>
-                  </div>
-                  {session.status === "Booked" && (
-                    <div className="session-actions">
-                      <button className="text-button text-danger" type="button" disabled={busy} onClick={() => onCancel(session)}>Cancel session</button>
-                      {session.start - now < 2 * 60 * 60 * 1000 && (
-                        <span className="refund-hint">Less than 2 hours before start: 50% refund (rounded down).</span>
-                      )}
-                    </div>
-                  )}
-                  {session.status === "Cancelled" && (
-                    <p className="session-outcome">Refunded {session.cost - session.forfeited} credits · {session.forfeited} forfeited</p>
-                  )}
-                  {session.status === "Completed" && (
-                    <div className="rating-area">
-                      {session.rating === null ? (
-                        <>
-                          <span>How was your session?</span>
-                          <div className="rating-buttons" aria-label={`Rate ${offer?.title ?? "session"}`}>
-                            {[1, 2, 3, 4, 5].map((rating) => (
-                              <button type="button" key={rating} disabled={busy} onClick={() => onRate(session, rating)} aria-label={`Rate ${rating} out of 5`}>★</button>
-                            ))}
-                          </div>
-                        </>
-                      ) : (
-                        <span className="rated-message">Your rating <strong>{"★".repeat(session.rating)}{"☆".repeat(5 - session.rating)}</strong></span>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </article>
-            );
-          })}
+        <div className="session-groups">
+          {groupedSessions.map((group) => (
+            <section className="session-group" key={group.label}>
+              <h2>{group.label}</h2>
+              <div className="session-list">
+                {group.sessions.map((session) => (
+                  <SessionRow
+                    key={session.id}
+                    session={session}
+                    state={state}
+                    now={now}
+                    busy={busy}
+                    highlighted={session.id === nextBookedId}
+                    onCancel={onCancel}
+                    onRate={onRate}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
         </div>
       )}
     </section>
+  );
+}
+
+function getSessionDayLabel(timestamp, now) {
+  const sessionDate = new Date(timestamp);
+  const today = new Date(now);
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  if (sessionDate.toDateString() === today.toDateString()) return "Today";
+  if (sessionDate.toDateString() === tomorrow.toDateString()) return "Tomorrow";
+  return new Intl.DateTimeFormat(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(sessionDate);
+}
+
+function formatTime(timestamp) {
+  return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(timestamp));
+}
+
+function SessionRow({ session, state, now, busy, highlighted, onCancel, onRate, mentorView = false, onComplete }) {
+  const offer = state.offers.find((item) => item.id === session.offerId);
+  const contactId = mentorView ? session.learnerId : session.mentorId;
+  const contact = state.members.find((item) => item.id === contactId);
+  const end = session.start + session.duration * 60 * 1000;
+
+  return (
+    <article className={`session-row${highlighted ? " session-row-next" : ""}`}>
+      <div className="session-time-range">
+        <div><span>From</span><strong>{formatTime(session.start)}</strong></div>
+        <span className="time-connector" aria-hidden="true" />
+        <div><span>To</span><strong>{formatTime(end)}</strong></div>
+      </div>
+      <div className="session-skill">
+        <h3>{offer?.title ?? "Skill session"}</h3>
+        <p>{mentorView ? "Learner" : "Mentor"}: <strong>{contact?.name ?? "Student"}</strong></p>
+        <div className="session-tags">
+          <span>{offer?.category ?? "Skill"}</span>
+          <span>{session.duration} min</span>
+          <span>{session.cost} credits</span>
+        </div>
+      </div>
+      <div className="session-booking">
+        <span>Booking ID</span>
+        <code>{session.id}</code>
+      </div>
+      <div className="session-status-column">
+        <span className={`status-badge status-${session.status.toLowerCase()}`}>{session.status}</span>
+        {session.status === "Cancelled" && (
+          <small>{session.cost - session.forfeited} refunded · {session.forfeited} forfeited</small>
+        )}
+        {session.rating !== null && !mentorView && <small>Rated {session.rating} of 5</small>}
+      </div>
+      <div className="session-row-actions">
+        {mentorView ? (
+          session.status === "Booked" && (
+            <button className="button button-primary" type="button" disabled={busy} onClick={() => onComplete(session)}>
+              Mark completed
+            </button>
+          )
+        ) : (
+          <>
+            <button className="button button-danger-soft" type="button" disabled={busy} onClick={() => onCancel(session)}>
+              Cancel
+            </button>
+            <div className="rating-buttons" role="group" aria-label={`Rate ${offer?.title ?? "session"}`}>
+              {[1, 2, 3, 4, 5].map((rating) => (
+                <button
+                  type="button"
+                  key={rating}
+                  disabled={busy}
+                  onClick={() => onRate(session, rating)}
+                  aria-label={`Rate ${rating} out of 5`}
+                  title={`Rate ${rating} out of 5`}
+                >
+                  <Star size={16} fill={session.rating !== null && rating <= session.rating ? "currentColor" : "none"} />
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {session.status === "Booked" && !mentorView && session.start - now < 2 * 60 * 60 * 1000 && (
+          <span className="refund-hint">50% refund within 2 hours of start.</span>
+        )}
+      </div>
+    </article>
   );
 }
 
@@ -824,13 +1027,16 @@ function CalendarView({ sessions, state, now }) {
   );
 }
 
-function ViewHeading({ eyebrow, title, description }) {
+function ViewHeading({ id, eyebrow, title, description, action }) {
   return (
-    <div className="view-heading">
-      <p className="eyebrow">{eyebrow}</p>
-      <h1>{title}</h1>
-      <p>{description}</p>
-    </div>
+    <header className="page-heading">
+      <div>
+        <p className="eyebrow">{eyebrow}</p>
+        <h1 id={id}>{title}</h1>
+        <p>{description}</p>
+      </div>
+      {action && <div className="page-heading-action">{action}</div>}
+    </header>
   );
 }
 
@@ -841,6 +1047,7 @@ function MentorDesk({ state, member, now, busy, onCreate, onComplete }) {
   const [duration, setDuration] = useState("60");
   const [cost, setCost] = useState("2");
   const [slots, setSlots] = useState([""]);
+  const [showCreateForm, setShowCreateForm] = useState(false);
 
   const ownOffers = state.offers.filter((offer) => offer.mentorId === member.id);
   const bookings = state.sessions
@@ -863,104 +1070,143 @@ function MentorDesk({ state, member, now, busy, onCreate, onComplete }) {
       if (success) {
         setTitle("");
         setSlots([""]);
+        setShowCreateForm(false);
       }
     });
   }
 
   return (
     <section className="workspace-view" aria-labelledby="mentor-title">
-      <ViewHeading eyebrow="Give what you know" title="Mentor desk" description="Put your skills on the table and keep your teaching sessions on track." />
-      <div className="mentor-layout">
-        <form className="offer-form" onSubmit={submitOffer}>
-          <div className="form-heading">
-            <span className="form-icon" aria-hidden="true">✳</span>
-            <div><h2>Create an offer</h2><p>Set a fair time-credit cost for your skill.</p></div>
-          </div>
-          <label className="field-label">Offer title
-            <input type="text" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Learn the basics of..." maxLength={100} required />
-          </label>
-          <div className="form-row">
-            <label className="field-label">Category
-              <select value={category} onChange={(event) => setCategory(event.target.value)} required>
-                {CATEGORIES.map((item) => <option key={item}>{item}</option>)}
-              </select>
-            </label>
-            <label className="field-label">Level
-              <select value={level} onChange={(event) => setLevel(event.target.value)} required>
-                {LEVELS.map((item) => <option key={item}>{item}</option>)}
-              </select>
-            </label>
-          </div>
-          <div className="form-row">
-            <label className="field-label">Duration
-              <select value={duration} onChange={(event) => setDuration(event.target.value)}>
-                <option value="30">30 minutes</option><option value="60">60 minutes</option>
-              </select>
-            </label>
-            <label className="field-label">Cost (credits)
-              <input type="number" min="1" max="5" step="1" value={cost} onChange={(event) => setCost(event.target.value)} required />
-            </label>
-          </div>
-          <div className="field-label slot-fields">
-            <span>Available time slots <small>Within the next 7 days</small></span>
-            {slots.map((value, index) => (
-              <div className="slot-input-row" key={`slot-field-${index}`}>
-                <input
-                  type="datetime-local"
-                  aria-label={`Available time slot ${index + 1}`}
-                  value={value}
-                  min={localDateTimeValue(Date.now() + 60 * 1000)}
-                  max={localDateTimeValue(Date.now() + 7 * 24 * 60 * 60 * 1000)}
-                  required={index === 0}
-                  onChange={(event) => setSlots((current) => current.map((slot, slotIndex) => slotIndex === index ? event.target.value : slot))}
-                />
-                {slots.length > 1 && <button className="remove-slot" type="button" aria-label={`Remove time slot ${index + 1}`} onClick={() => setSlots((current) => current.filter((_, slotIndex) => slotIndex !== index))}>×</button>}
+      <ViewHeading
+        id="mentor-title"
+        eyebrow="Give what you know"
+        title="Mentor desk"
+        description="Share a skill, then keep track of the sessions you teach."
+        action={
+          <button className="button button-primary" type="button" onClick={() => setShowCreateForm(true)}>
+            <Plus size={18} aria-hidden="true" /> Create offer
+          </button>
+        }
+      />
+      {showCreateForm && (
+        <div className="modal-backdrop">
+          <section
+            className="offer-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-offer-title"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setShowCreateForm(false);
+            }}
+          >
+            <div className="dialog-heading">
+              <div>
+                <p className="eyebrow">Teach a skill</p>
+                <h2 id="create-offer-title">Create offer</h2>
+                <p>Choose the details and at least one time in the next 7 days.</p>
               </div>
-            ))}
-            <button className="add-slot" type="button" onClick={() => setSlots((current) => [...current, ""])}>+ Add another slot</button>
-          </div>
-          <button className="button button-primary button-full" type="submit" disabled={busy}>Publish offer <span aria-hidden="true">↗</span></button>
-        </form>
-
-        <div className="mentor-overview">
-          <div className="mentor-stat-card">
-            <div><span className="stat-icon" aria-hidden="true">✳</span><span>Your published offers</span></div>
-            <strong>{ownOffers.length}</strong>
-            <p>Share what you know with your campus.</p>
-          </div>
-          <div className="mentor-bookings">
-            <div className="subsection-heading">
-              <div><h2>Teaching sessions</h2><p>Sorted by session time.</p></div>
-              <span className="listing-count">{bookings.length}</span>
+              <button className="icon-button" type="button" aria-label="Close create offer form" onClick={() => setShowCreateForm(false)}>
+                <X size={20} aria-hidden="true" />
+              </button>
             </div>
-            {bookings.length === 0 ? (
-              <EmptyState title="No bookings yet" icon="◷">When a student books your offer, it will appear here.</EmptyState>
-            ) : (
-              <div className="mentor-booking-list">
-                {bookings.map((session) => {
-                  const learner = state.members.find((item) => item.id === session.learnerId);
-                  const offer = state.offers.find((item) => item.id === session.offerId);
-                  const canComplete = session.status === "Booked" && session.start <= now;
-                  return (
-                    <article className="mentor-booking" key={session.id}>
-                      <div className="mentor-booking-top">
-                        <span className={`status-badge status-${session.status.toLowerCase()}`}>{session.status}</span>
-                        <span>{formatDate(session.start)}</span>
-                      </div>
-                      <h3>{offer?.title ?? "Skill session"}</h3>
-                      <div className="mentor-learner"><Avatar member={learner} small /> {learner?.name ?? "Student"} <span>· {session.cost} credits</span></div>
-                      <div className="booking-id">Booking ID <code>{session.id}</code></div>
-                      {session.status === "Booked" && (
-                        <button className="button button-complete button-full" type="button" disabled={busy || !canComplete} onClick={() => onComplete(session)}>
-                          {canComplete ? "Mark completed" : "Available after start time"}
-                        </button>
-                      )}
-                    </article>
-                  );
-                })}
+            <form className="offer-form" onSubmit={submitOffer}>
+              <label className="field-label">Offer title
+                <input type="text" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Learn the basics of..." maxLength={100} required autoFocus />
+              </label>
+              <div className="form-row">
+                <label className="field-label">Category
+                  <select value={category} onChange={(event) => setCategory(event.target.value)} required>
+                    {CATEGORIES.map((item) => <option key={item}>{item}</option>)}
+                  </select>
+                </label>
+                <label className="field-label">Level
+                  <select value={level} onChange={(event) => setLevel(event.target.value)} required>
+                    {LEVELS.map((item) => <option key={item}>{item}</option>)}
+                  </select>
+                </label>
               </div>
-            )}
+              <div className="form-row">
+                <label className="field-label">Duration
+                  <select value={duration} onChange={(event) => setDuration(event.target.value)}>
+                    <option value="30">30 minutes</option><option value="60">60 minutes</option>
+                  </select>
+                </label>
+                <label className="field-label">Cost (credits)
+                  <input type="number" min="1" max="5" step="1" value={cost} onChange={(event) => setCost(event.target.value)} required />
+                </label>
+              </div>
+              <div className="field-label slot-fields">
+                <span>Available time slots <small>Within the next 7 days</small></span>
+                {slots.map((value, index) => (
+                  <div className="slot-input-row" key={`slot-field-${index}`}>
+                    <input
+                      type="datetime-local"
+                      aria-label={`Available time slot ${index + 1}`}
+                      value={value}
+                      min={localDateTimeValue(Date.now() + 60 * 1000)}
+                      max={localDateTimeValue(Date.now() + 7 * 24 * 60 * 60 * 1000)}
+                      required={index === 0}
+                      onChange={(event) => setSlots((current) => current.map((slot, slotIndex) => slotIndex === index ? event.target.value : slot))}
+                    />
+                    {slots.length > 1 && (
+                      <button
+                        className="remove-slot"
+                        type="button"
+                        aria-label={`Remove time slot ${index + 1}`}
+                        onClick={() => setSlots((current) => current.filter((_, slotIndex) => slotIndex !== index))}
+                      >
+                        <X size={17} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+                <button className="add-slot" type="button" onClick={() => setSlots((current) => [...current, ""])}>
+                  <Plus size={16} aria-hidden="true" /> Add another slot
+                </button>
+              </div>
+              <div className="dialog-actions">
+                <button className="button button-secondary" type="button" onClick={() => setShowCreateForm(false)}>Cancel</button>
+                <button className="button button-primary" type="submit" disabled={busy}>Publish offer <ArrowRight size={17} aria-hidden="true" /></button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+      <div className="mentor-overview">
+        <div className="mentor-stat-card">
+          <span className="mentor-stat-icon"><GraduationCap size={20} aria-hidden="true" /></span>
+          <span>Your published offers</span>
+          <strong>{ownOffers.length}</strong>
+          <p>Keep sharing what you know with your campus.</p>
+        </div>
+        <div className="mentor-bookings">
+          <div className="subsection-heading">
+            <div><h2>Teaching sessions</h2><p>Sorted by start time.</p></div>
+            <span className="listing-count">{bookings.length}</span>
           </div>
+          {bookings.length === 0 ? (
+            <EmptyState
+              title="No teaching sessions yet"
+              icon={CalendarDays}
+              action={<button className="button button-primary" type="button" onClick={() => setShowCreateForm(true)}>Create an offer</button>}
+            >
+              Once a student books your offer, their session will appear here.
+            </EmptyState>
+          ) : (
+            <div className="session-list mentor-session-list">
+              {bookings.map((session) => (
+                <SessionRow
+                  key={session.id}
+                  session={session}
+                  state={state}
+                  now={now}
+                  busy={busy}
+                  mentorView
+                  onComplete={onComplete}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>
